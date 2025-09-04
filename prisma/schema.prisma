@@ -1,0 +1,180 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum FeeStatus {
+  Paid
+  Unpaid
+  Partial
+}
+
+enum TeacherStatus {
+  PENDING
+  ACTIVE
+  ON_LEAVE
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id          Int        @id @default(autoincrement())
+  name        String?
+  email       String     @unique
+  password    String
+  role        Role       @default(TEACHER)
+  approved    Boolean    @default(false)
+  status      UserStatus @default(PENDING)
+  pendingData Json?
+  createdAt   DateTime   @default(now())
+
+  teacher Teacher? @relation("UserTeacher")
+  student Student? @relation("UserStudent")
+  admin   Admin?   @relation("UserAdmin")
+}
+
+model Teacher {
+  id         Int           @id @default(autoincrement())
+  name       String
+  email      String        @unique
+  phone      String
+  subject    String
+  idProofUrl String?
+  status     TeacherStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  userId     Int           @unique
+  user       User          @relation("UserTeacher", fields: [userId], references: [id], onDelete: Cascade)
+  sections   Section[]     @relation("TeacherSections")
+  timetables Timetable[]
+}
+
+model Student {
+  id         Int       @id @default(autoincrement())
+  name       String
+  roll       String
+  phone      String
+  parent     String
+  idProofUrl String?
+  feeAmount  Int       @default(0)
+  amountPaid Int       @default(0)
+  feeStatus  FeeStatus @default(Unpaid)
+  dueDate    DateTime?
+  createdAt  DateTime  @default(now())
+
+  sectionId Int
+  section   Section   @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  userId Int  @unique
+  user   User @relation("UserStudent", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Admin {
+  id       Int    @id @default(autoincrement())
+  name     String
+  location String
+
+  userId Int  @unique
+  user   User @relation("UserAdmin", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Grade {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  sections Section[]
+  subjects Subject[]
+  days     Day[]
+  periods  Period[]
+}
+
+model Section {
+  id       Int       @id @default(autoincrement())
+  name     String
+  gradeId  Int
+  grade    Grade     @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+
+  subjects Subject[]
+  days     Day[]
+  periods  Period[]
+  students Student[]
+  teachers Teacher[] @relation("TeacherSections")
+  timetables Timetable[]
+
+  @@unique([gradeId, name]) // ensures no duplicate section names in a grade
+}
+
+model Subject {
+  id        Int      @id @default(autoincrement())
+  name      String
+  sectionId Int
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  gradeId   Int
+  grade     Grade    @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  timetables Timetable[]
+
+  @@unique([sectionId, name]) // unique subject name per section
+}
+
+model Day {
+  id        Int     @id @default(autoincrement())
+  name      String
+  sectionId Int
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  gradeId   Int
+  grade     Grade   @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  timetables Timetable[]
+
+  @@unique([sectionId, name]) // unique day per section
+}
+
+model Period {
+  id        Int     @id @default(autoincrement())
+  number    Int
+  sectionId Int
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  gradeId   Int
+  grade     Grade   @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  timetables Timetable[]
+
+  @@unique([sectionId, number]) // unique period per section
+}
+
+model Timetable {
+  id        Int      @id @default(autoincrement())
+
+  sectionId Int
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  dayId     Int
+  day       Day      @relation(fields: [dayId], references: [id], onDelete: Cascade)
+
+  periodId  Int
+  period    Period   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  teacherId Int
+  teacher   Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([sectionId, dayId, periodId])
+  @@unique([teacherId, dayId, periodId])
+  @@index([teacherId, dayId, periodId])
+}
