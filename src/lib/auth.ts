@@ -26,8 +26,8 @@ export const authOptions = {
         let isApproved = false;
         switch (user.role) {
           case "ADMIN":
-            // For admin, you can use 'approved' or status logic
-            isApproved = user.admin !== null; // admin row exists
+            // For admin, use the 'approved' boolean field in the User table
+            isApproved = user.approved === true;
             break;
           case "TEACHER":
             isApproved = user.teacher?.status === "ACTIVE";

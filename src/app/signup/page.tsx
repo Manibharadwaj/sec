@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -19,10 +19,6 @@ export default function SignupPage() {
     parent: '',
   });
 
-  const [grades, setGrades] = useState<
-    { id: number; name: string; sections: { id: number; name: string }[] }[]
-  >([]);
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -31,22 +27,6 @@ export default function SignupPage() {
   ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
-
-  useEffect(() => {
-    // fetch grades/sections on mount
-    fetch('/api/admin/metadata?type=grades')
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Grades API response:", data);
-        // Handle both array and { grades: [...] } shapes
-        const gradesData = Array.isArray(data) ? data : data.grades || [];
-        setGrades(gradesData);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch grades:", err);
-        setGrades([]);
-      });
-  }, []);
 
   const handleSubmit = async () => {
     if (form.password !== form.confirmPassword) {
@@ -134,47 +114,8 @@ export default function SignupPage() {
           {form.role === 'STUDENT' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block mb-1 text-sm font-medium">Grade</label>
-                  <select
-                    name="gradeId"
-                    value={form.gradeId}
-                    onChange={(e) => {
-                      setForm({
-                        ...form,
-                        gradeId: e.target.value,
-                        sectionId: '', // reset section when grade changes
-                      });
-                    }}
-                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Grade</option>
-                    {grades.map((g) => (
-                      <option key={g.id} value={g.id.toString()}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block mb-1 text-sm font-medium">Section</label>
-                  <select
-                    name="sectionId"
-                    value={form.sectionId}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    disabled={!form.gradeId}
-                  >
-                    <option value="">Select Section</option>
-                    {grades
-                      .find((g) => g.id.toString() === form.gradeId)?.sections
-                      ?.map((s) => (
-                        <option key={s.id} value={s.id.toString()}>
-                          {s.name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
+                <Input label="Grade" name="gradeId" value={form.gradeId} onChange={handleChange} />
+                <Input label="Section" name="sectionId" value={form.sectionId} onChange={handleChange} />
                 <Input label="Roll No" name="roll" value={form.roll} onChange={handleChange} />
               </div>
               <Input label="Parent Name" name="parent" value={form.parent} onChange={handleChange} />
